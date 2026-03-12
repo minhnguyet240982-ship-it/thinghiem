@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Thí nghiệm: H2SO4 đặc + Đường mía</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        /* CSS cho Dụng cụ thí nghiệm */
+        .lab-bench {
+            background: linear-gradient(to bottom, #e5e7eb 0%, #d1d5db 100%);
+            border-bottom: 8px solid #9ca3af;
+            border-radius: 8px;
+            box-shadow: inset 0 -10px 20px rgba(0,0,0,0.1);
+        }
+
+        .beaker {
+            width: 120px;
+            height: 160px;
+            border: 4px solid rgba(255, 255, 255, 0.8);
+            border-top: none;
+            border-radius: 0 0 15px 15px;
+            background: rgba(255, 255, 255, 0.2);
+            position: relative;
+            box-shadow: 
+                inset 0 0 20px rgba(255,255,255,0.5),
+                0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+        }
+
+        /* Vạch chia thể tích */
+        .beaker::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 20px;
+            bottom: 20px;
+            width: 20px;
+            border-right: 2px solid rgba(255,255,255,0.6);
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent,
+                transparent 18px,
+                rgba(255,255,255,0.6) 18px,
+                rgba(255,255,255,0.6) 20px
+            );
+        }
+
+        .beaker-lip {
+            position: absolute;
+            top: -4px;
+            left: -10px;
+            width: 140px;
+            height: 8px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.8);
+            border-bottom: none;
+        }
+
+        /* Chất trong cốc */
+        .substance {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            border-radius: 0 0 10px 10px;
+            transition: all 2s ease-in-out;
+            z-index: 5;
+        }
+
+        /* Trạng thái đường trắng */
+        .substance.sugar {
+            height: 25%;
+            background-color: #fdfdfd;
+            box-shadow: inset 0 5px 15px rgba(0,0,0,0.1);
+            border-top: 1px dashed #ddd;
+        }
+
+        /* Trạng thái carbon xốp */
+        .substance.carbon {
+            height: 180%; /* Trào ra khỏi cốc */
+            background-color: #1a1a1a;
+            border-radius: 10px;
+            background-image: 
+                radial-gradient(circle at 20% 30%, #333 2px, transparent 3px),
+                radial-gradient(circle at 70% 60%, #2a2a2a 3px, transparent 4px),
+                radial-gradient(circle at 40% 80%, #333 2px, transparent 3px),
+                radial-gradient(circle at 80% 20%, #2a2a2a 4px, transparent 5px);
+            background-size: 20px 20px;
+            animation: growCarbon 5s forwards;
+            box-shadow: inset -5px -5px 20px rgba(0,0,0,0.8);
+        }
+
+        @keyframes growCarbon {
+            0% { height: 25%; background-color: #fdfdfd; }
+            20% { height: 30%; background-color: #f59e0b; } /* Vàng */
+            40% { height: 50%; background-color: #78350f; } /* Nâu đen */
+            100% { height: 180%; background-color: #1a1a1a; } /* Đen xốp trào lên */
+        }
+
+        /* Khí bay lên */
+        .smoke-container {
+            position: absolute;
+            top: -150px;
+            left: 0;
+            width: 100%;
+            height: 150px;
+            pointer-events: none;
+            display: none;
+            z-index: 20;
+        }
+
+        .smoke-particle {
+            position: absolute;
+            bottom: 0;
+            width: 20px;
+            height: 20px;
+            background-color: rgba(200, 200, 200, 0.6);
+            border-radius: 50%;
+            filter: blur(5px);
+            animation: rise 3s infinite ease-in;
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(1); opacity: 0.8; }
+            100% { transform: translateY(-100px) scale(3); opacity: 0; }
+        }
+
+        /* Ống nhỏ giọt */
+        .dropper {
+            position: absolute;
+            top: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 60px;
+            background: rgba(255,255,255,0.5);
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            display: none;
+            z-index: 30;
+        }
+        .dropper::after {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: -5px;
+            width: 16px;
+            height: 20px;
+            background: #ef4444; /* Núm bóp màu đỏ */
+            border-radius: 8px 8px 0 0;
+        }
+        .drop {
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 10px;
+            background: #fcd34d; /* Màu acid H2SO4 hơi ngả vàng */
+            border-radius: 50%;
+            animation: drip 1s infinite;
+        }
+        @keyframes drip {
+            0% { top: 60px; opacity: 1; }
+            100% { top: 120px; opacity: 0; }
+        }
+
+        /* Chai hóa chất */
+        .bottle {
+            width: 60px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.7);
+            border: 2px solid #aaa;
+            border-radius: 5px 5px 10px 10px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .bottle::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 15px;
+            width: 26px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.7);
+            border: 2px solid #aaa;
+            border-bottom: none;
+        }
+        .bottle-label {
+            background: white;
+            padding: 2px 5px;
+            font-size: 10px;
+            font-weight: bold;
+            border: 1px solid #333;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden">
+        
+        <!-- Header -->
+        <div class="bg-blue-800 text-white p-6">
+            <h1 class="text-2xl md:text-3xl font-bold flex items-center">
+                <i class="fas fa-flask mr-3"></i> Thí nghiệm: Sulfuric acid đặc tác dụng với đường mía
+            </h1>
+            <p class="mt-2 text-blue-200">Tính háo nước của H₂SO₄ đặc</p>
+        </div>
+
+        <!-- Warning -->
+        <div class="bg-red-50 border-l-4 border-red-500 p-4 m-6 rounded shadow-sm">
+            <div class="flex items-center">
+                <i class="fas fa-exclamation-triangle text-red-500 text-2xl mr-3"></i>
+                <p class="text-red-700 font-bold">LƯU Ý AN TOÀN NGHIÊM NGẶT</p>
+            </div>
+            <p class="text-red-600 mt-1 ml-9">Dung dịch sulfuric acid đặc rơi vào da sẽ gây bỏng nặng (bỏng acid). Cần hết sức cẩn thận khi sử dụng. Đeo găng tay, kính bảo hộ khi thực hành thực tế.</p>
+        </div>
+
+        <div class="flex flex-col md:flex-row p-6 gap-8">
+            
+            <!-- Khu vực thực hành (Trái) -->
+            <div class="flex-1">
+                <h2 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">Bàn Thí Nghiệm</h2>
+                
+                <div class="lab-bench relative h-80 flex items-end justify-center pb-10 mt-10">
+                    
+                    <!-- Chai H2SO4 -->
+                    <div class="absolute left-10 bottom-10 flex flex-col items-center">
+                        <div class="bottle">
+                            <div class="bottle-label text-red-600">H₂SO₄<br>ĐẶC</div>
+                        </div>
+                    </div>
+
+                    <!-- Lọ Đường -->
+                    <div class="absolute right-10 bottom-10 flex flex-col items-center">
+                        <div class="w-16 h-12 bg-gray-100 border-2 border-gray-300 rounded-lg relative overflow-hidden">
+                            <div class="absolute bottom-0 w-full h-3/4 bg-white border-t border-gray-200"></div>
+                        </div>
+                        <span class="text-xs font-bold mt-2">Đường mía</span>
+                    </div>
+
+                    <!-- Cốc thí nghiệm chính -->
+                    <div class="beaker" id="main-beaker">
+                        <div class="beaker-lip"></div>
+                        <div class="substance" id="beaker-content"></div>
+                        
+                        <!-- Ống nhỏ giọt (ẩn ban đầu) -->
+                        <div class="dropper" id="acid-dropper">
+                            <div class="drop"></div>
+                        </div>
+
+                        <!-- Khí thoát ra -->
+                        <div class="smoke-container" id="smoke">
+                            <div class="smoke-particle" style="left: 20%; animation-delay: 0s;"></div>
+                            <div class="smoke-particle" style="left: 50%; animation-delay: 0.5s;"></div>
+                            <div class="smoke-particle" style="left: 70%; animation-delay: 1s;"></div>
+                            <div class="smoke-particle" style="left: 30%; animation-delay: 1.5s;"></div>
+                            <div class="absolute top-0 left-full w-40 text-sm font-bold text-gray-600 animate-pulse">
+                                Khí CO₂ và SO₂ bay ra có mùi hắc
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Bảng điều khiển (Phải) -->
+            <div class="w-full md:w-1/3 flex flex-col gap-4">
+                <h2 class="text-xl font-bold mb-2 text-gray-800 border-b pb-2">Các Bước Tiến Hành</h2>
+                
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <p class="text-sm text-gray-600 mb-4">Chuẩn bị: Đường mía (C₁₂H₂₂O₁₁), dung dịch sulfuric acid đặc, cốc thủy tinh 100mL.</p>
+                    
+                    <button id="btn-step1" onclick="step1()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded mb-3 transition duration-200 text-left flex items-center">
+                        <span class="bg-blue-800 w-8 h-8 rounded-full inline-flex items-center justify-center mr-3">1</span>
+                        Cho 10g đường vào cốc
+                    </button>
+
+                    <button id="btn-step2" onclick="step2()" disabled class="w-full bg-gray-300 text-gray-500 font-bold py-3 px-4 rounded mb-3 cursor-not-allowed transition duration-200 text-left flex items-center">
+                        <span class="bg-gray-400 w-8 h-8 rounded-full text-white inline-flex items-center justify-center mr-3">2</span>
+                        Nhỏ 2mL H₂SO₄ đặc vào
+                    </button>
+
+                    <button id="btn-reset" onclick="resetExp()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-4 rounded mt-4 transition duration-200 text-center">
+                        <i class="fas fa-redo mr-2"></i> Làm lại thí nghiệm
+                    </button>
+                </div>
+
+                <!-- Hiện tượng quan sát được -->
+                <div id="observation-box" class="bg-yellow-50 p-4 rounded-lg border border-yellow-200 hidden opacity-0 transition-opacity duration-1000">
+                    <h3 class="font-bold text-yellow-800 mb-2"><i class="fas fa-eye mr-2"></i>Hiện tượng quan sát được:</h3>
+                    <ul class="list-disc ml-5 text-sm text-yellow-900 space-y-1">
+                        <li>Đường từ màu trắng chuyển dần sang màu vàng, nâu, rồi đen.</li>
+                        <li>Khối lượng màu đen (Carbon) xốp, nở phình to và trào lên khỏi miệng cốc.</li>
+                        <li>Phản ứng tỏa nhiều nhiệt, có khói trắng và khí mùi hắc (SO₂) thoát ra.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Yêu cầu / Câu hỏi & Lời giải -->
+        <div id="solution-section" class="bg-white p-6 border-t hidden opacity-0 transition-opacity duration-1000">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800">Phân tích & Trả lời câu hỏi</h2>
+            
+            <div class="space-y-6">
+                <!-- Câu 1 -->
+                <div class="bg-blue-50 p-5 rounded-lg border border-blue-100">
+                    <h3 class="font-bold text-lg text-blue-900 mb-2">1. Phương trình hóa học của phản ứng</h3>
+                    <p class="text-gray-700 mb-2">Bản chất của hiện tượng gồm 2 giai đoạn:</p>
+                    <ul class="space-y-4">
+                        <li class="bg-white p-3 rounded shadow-sm">
+                            <span class="font-semibold text-sm text-gray-500">Giai đoạn 1: H₂SO₄ đặc lấy nước của đường (TÍNH HÁO NƯỚC)</span><br>
+                            <span class="font-mono text-lg font-bold text-blue-700">C₁₂H₂₂O₁₁ <span class="text-sm font-normal mx-2">--H₂SO₄ đặc--></span> 12C + 11H₂O</span>
+                        </li>
+                        <li class="bg-white p-3 rounded shadow-sm">
+                            <span class="font-semibold text-sm text-gray-500">Giai đoạn 2: Một phần Carbon sinh ra bị H₂SO₄ đặc oxi hóa, sinh ra các khí đẩy khối Carbon trào lên (TÍNH OXI HÓA MẠNH)</span><br>
+                            <span class="font-mono text-lg font-bold text-blue-700">C + 2H₂SO₄ (đặc) <span class="text-sm font-normal mx-2">--t°--></span> CO₂↑ + 2SO₂↑ + 2H₂O</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Câu 2 -->
+                <div class="bg-green-50 p-5 rounded-lg border border-green-100">
+                    <h3 class="font-bold text-lg text-green-900 mb-2">2. Dự đoán hiện tượng với cellulose (giấy, bông), tinh bột (gạo)</h3>
+                    <p class="text-gray-700">
+                        <strong>Dự đoán:</strong> Khi cho H₂SO₄ đặc tiếp xúc với giấy, bông, gạo... chúng cũng sẽ bị hóa đen (than hóa) tương tự như đường mía.
+                    </p>
+                    <p class="text-gray-700 mt-2">
+                        <strong>Giải thích:</strong> Vì cellulose và tinh bột đều là các carbohydrate. Chúng có công thức chung dạng <span class="font-mono font-bold">Cₙ(H₂O)ₘ</span>. Sulfuric acid đặc có tính háo nước rất mạnh, nó sẽ hút các nguyên tố H và O (dưới dạng nước) ra khỏi hợp chất, để lại khối Carbon màu đen.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const substance = document.getElementById('beaker-content');
+        const dropper = document.getElementById('acid-dropper');
+        const smoke = document.getElementById('smoke');
+        const btnStep1 = document.getElementById('btn-step1');
+        const btnStep2 = document.getElementById('btn-step2');
+        const obsBox = document.getElementById('observation-box');
+        const solSection = document.getElementById('solution-section');
+
+        function step1() {
+            // Cho đường vào
+            substance.className = 'substance sugar';
+            
+            // Cập nhật nút
+            btnStep1.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'text-white');
+            btnStep1.classList.add('bg-green-100', 'text-green-800', 'border', 'border-green-300');
+            btnStep1.innerHTML = '<i class="fas fa-check-circle mr-2"></i> Đã cho đường vào cốc';
+            btnStep1.disabled = true;
+
+            btnStep2.disabled = false;
+            btnStep2.classList.remove('bg-gray-300', 'text-gray-500', 'cursor-not-allowed');
+            btnStep2.classList.add('bg-blue-600', 'hover:bg-blue-700', 'text-white');
+            btnStep2.querySelector('span').classList.replace('bg-gray-400', 'bg-blue-800');
+        }
+
+        function step2() {
+            // Nhỏ acid
+            dropper.style.display = 'block';
+            
+            // Cập nhật nút
+            btnStep2.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'text-white');
+            btnStep2.classList.add('bg-green-100', 'text-green-800', 'border', 'border-green-300');
+            btnStep2.innerHTML = '<i class="fas fa-check-circle mr-2"></i> Đã nhỏ H₂SO₄ đặc';
+            btnStep2.disabled = true;
+
+            // Bắt đầu chuỗi phản ứng sau 1.5 giây nhỏ giọt
+            setTimeout(() => {
+                dropper.style.display = 'none';
+                
+                // Kích hoạt CSS animation than hóa
+                substance.className = 'substance carbon';
+                
+                // Hiện khói sau một chút thời gian
+                setTimeout(() => {
+                    smoke.style.display = 'block';
+                }, 1000);
+
+                // Hiển thị kết quả quan sát
+                setTimeout(() => {
+                    obsBox.classList.remove('hidden');
+                    // Buộc reflow
+                    void obsBox.offsetWidth;
+                    obsBox.classList.remove('opacity-0');
+                    obsBox.classList.add('opacity-100');
+                }, 3000);
+
+                // Hiển thị phần giải thích câu hỏi SGK
+                setTimeout(() => {
+                    solSection.classList.remove('hidden');
+                    void solSection.offsetWidth;
+                    solSection.classList.remove('opacity-0');
+                    solSection.classList.add('opacity-100');
+                }, 4500);
+
+            }, 1500);
+        }
+
+        function resetExp() {
+            // Reset UI elements
+            substance.className = 'substance';
+            dropper.style.display = 'none';
+            smoke.style.display = 'none';
+            
+            obsBox.classList.add('opacity-0');
+            obsBox.classList.add('hidden');
+            
+            solSection.classList.add('opacity-0');
+            solSection.classList.add('hidden');
+
+            // Reset buttons
+            btnStep1.disabled = false;
+            btnStep1.className = 'w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded mb-3 transition duration-200 text-left flex items-center';
+            btnStep1.innerHTML = '<span class="bg-blue-800 w-8 h-8 rounded-full inline-flex items-center justify-center mr-3">1</span>Cho 10g đường vào cốc';
+
+            btnStep2.disabled = true;
+            btnStep2.className = 'w-full bg-gray-300 text-gray-500 font-bold py-3 px-4 rounded mb-3 cursor-not-allowed transition duration-200 text-left flex items-center';
+            btnStep2.innerHTML = '<span class="bg-gray-400 w-8 h-8 rounded-full text-white inline-flex items-center justify-center mr-3">2</span>Nhỏ 2mL H₂SO₄ đặc vào';
+        }
+    </script>
+</body>
+</html>
